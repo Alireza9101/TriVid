@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TriVid adaptive-icon background: deep cinematic gradient with a soft
+     tri-platform glow (red / magenta / cyan) behind the ring mark. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M0,0 L108,0 L108,108 L0,108 Z">
+        <fillColor>
+            <gradient
+                android:startX="0" android:startY="108"
+                android:endX="108" android:endY="0"
+                android:type="linear">
+                <item android:offset="0" android:color="#12071F"/>
+                <item android:offset="0.55" android:color="#1B0B2E"/>
+                <item android:offset="1" android:color="#0A0A14"/>
+            </gradient>
+        </fillColor>
+    </path>
+    <path android:fillColor="#33E62117"
+        android:pathData="M54,54 m-44,0 a44,44 0 1,0 88,0 a44,44 0 1,0 -88,0"/>
+    <path android:fillColor="#22EE2A7B"
+        android:pathData="M78,34 m-30,0 a30,30 0 1,0 60,0 a30,30 0 1,0 -60,0"/>
+    <path android:fillColor="#1F25F4EE"
+        android:pathData="M28,80 m-26,0 a26,26 0 1,0 52,0 a26,26 0 1,0 -52,0"/>
+</vector>
