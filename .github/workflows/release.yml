@@ -1,0 +1,92 @@
+name: Build and release APK
+
+# Builds the TriVid APK and publishes it as a GitHub Release asset.
+# Runs on version tags, manually, and when this workflow itself changes
+# on main (so the first release is cut as soon as the workflow lands).
+on:
+  push:
+    tags:
+      - "v*"
+    branches:
+      - main
+    paths:
+      - ".github/workflows/release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform and build tools
+        run: |
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-35" "build-tools;35.0.0" > /dev/null
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      # The yt-dlp zipapp ships inside the APK as res/raw/ytdlp but is a
+      # binary, so it is not stored in this repository. Fetch the pinned
+      # upstream release and verify it against yt-dlp's own checksums.
+      - name: Fetch bundled yt-dlp
+        env:
+          YTDLP_VERSION: "2026.12.12"
+        run: |
+          mkdir -p app/src/main/res/raw
+          base="https://github.com/yt-dlp/yt-dlp/releases/download/${YTDLP_VERSION}"
+          curl -fL -o app/src/main/res/raw/ytdlp "${base}/yt-dlp"
+          curl -fL -o /tmp/SHA2-256SUMS "${base}/SHA2-256SUMS"
+          grep -E '  yt-dlp$' /tmp/SHA2-256SUMS > /tmp/ytdlp.sha256
+          cd app/src/main/res/raw && sha256sum -c /tmp/ytdlp.sha256
+
+      - name: Build release APK
+        run: gradle assembleRelease --no-daemon
+
+      - name: Name the APK asset
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk TriVid-v1.5.0.apk
+          ls -la TriVid-v1.5.0.apk
+          sha256sum TriVid-v1.5.0.apk
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'v1.5.0' }}
+          name: TriVid v1.5.0
+          fail_on_unmatched_files: true
+          files: TriVid-v1.5.0.apk
+          body: |
+            ## تری‌وید (TriVid) نسخهٔ 1.5.0
+
+            اپ اندرویدی دانلود ویدیو و صدا از **یوتیوب، اینستاگرام و تیک‌تاک**.
+
+            ### قابلیت‌ها
+            - سه تب جدا برای یوتیوب، اینستاگرام و تیک‌تاک، هرکدام با هویت بصری خودش
+            - صف دانلود با وضعیت، درصد، سرعت و زمان باقی‌مانده
+            - کتابخانهٔ دانلودها و پخش‌کنندهٔ داخلی ویدیو و صدا
+            - رابط فارسی (راست‌چین) و English، قابل انتخاب از تنظیمات
+            - موتور yt-dlp و FFmpeg داخل خود اپ، قابل به‌روزرسانی از داخل اپ
+
+            ### نصب
+            فایل `TriVid-v1.5.0.apk` را دانلود و نصب کنید (اندروید ۱۰ به بالا، پردازندهٔ arm64).
+            APK با کلید دیباگ امضا شده است، پس اندروید هنگام نصب هشدار «برنامهٔ ناشناس» نشان می‌دهد؛ این طبیعی است.
+
+            ### نکته
+            برای دانلود از یوتیوب در ایران معمولاً فیلترشکن لازم است؛ اپ مسیر جایگزین بدون فیلترشکن (سرورهای واسط عمومی) هم دارد، ولی تضمینی نیست.
